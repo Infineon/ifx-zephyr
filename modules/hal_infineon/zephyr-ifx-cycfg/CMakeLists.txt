@@ -5,7 +5,9 @@
 
 if(CONFIG_SOC_FAMILY_INFINEON_EDGE)
 
-  if(CONFIG_BOARD_KIT_PSE84_EVAL)
+  if(CONFIG_BOARD_KIT_PSE84_EVAL AND CONFIG_SOC_PSE846GPS4DBZC4A)
+    set(zephyr_ifx_cycfg_dir ${ZEPHYR_HAL_INFINEON_MODULE_DIR}/zephyr-ifx-cycfg/pse84/kit_pse84_eval_epc4)
+  elseif(CONFIG_BOARD_KIT_PSE84_EVAL)
     set(zephyr_ifx_cycfg_dir ${ZEPHYR_HAL_INFINEON_MODULE_DIR}/zephyr-ifx-cycfg/pse84/kit_pse84_eval)
   elseif(CONFIG_BOARD_KIT_PSE84_AI)
     set(zephyr_ifx_cycfg_dir ${ZEPHYR_HAL_INFINEON_MODULE_DIR}/zephyr-ifx-cycfg/pse84/kit_pse84_ai)
