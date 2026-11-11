@@ -184,6 +184,10 @@ void soc_early_init_hook(void)
 	/* Initialize SystemCoreClock variable. */
 	SystemCoreClockSetup(PSE84_CPU_FREQ_HZ, PSE84_CPU_FREQ_HZ);
 
+	/* Update global variables used in sysclock driver */
+	Cy_SysClk_EcoSetFrequency(DT_PROP(DT_NODELABEL(clk_eco), clock_frequency));
+	Cy_SysClk_ExtClkSetFrequency(DT_PROP(DT_NODELABEL(clk_ext), clock_frequency));
+
 	Cy_IPC_Pipe_Config(system_ipc_pipe_ep_array);
 
 #if !defined(CONFIG_PSOC_EDGE_M55_SRF_SUPPORT)

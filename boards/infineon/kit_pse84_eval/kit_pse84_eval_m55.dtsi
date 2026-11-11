@@ -57,6 +57,15 @@
 	status = "okay";
 };
 
+/* Configured by the secure image; rates only for the CM55 PDL frequency queries */
+&clk_eco {
+	clock-frequency = <17203200>;
+};
+
+&clk_ext {
+	clock-frequency = <24000000>;
+};
+
 &peri0_group1_16_5bit_0 {
 	clock-div = <1>;
 	status = "okay";
