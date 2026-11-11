@@ -241,6 +241,14 @@ void soc_early_init_hook(void)
 	/* Initialize SystemCoreClock variable. */
 	SystemCoreClockSetup(PSE84_CPU_FREQ_HZ, PSE84_CPU_FREQ_HZ);
 
+	/* Update global variables used in sysclock driver */
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_eco))
+	Cy_SysClk_EcoSetFrequency(DT_PROP(DT_NODELABEL(clk_eco), clock_frequency));
+#endif
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_ext))
+	Cy_SysClk_ExtClkSetFrequency(DT_PROP(DT_NODELABEL(clk_ext), clock_frequency));
+#endif
+
 	cybsp_ipc_sema.maxSema     = CY_IPC_SEMA_COUNT;
 	cybsp_ipc_sema.arrayPtr    = pse84_ipc_sema_array;
 	cybsp_ipc_sema.arrayPtr_sec = NULL;
