@@ -23,6 +23,8 @@ manifest:
       url-base: https://github.com/zephyrproject-rtos
     - name: babblesim
       url-base: https://github.com/BabbleSim
+    - name: infineon-github
+      url-base: https://github.com/Infineon
 
   group-filter: [-babblesim, -optional, -testing]
 
@@ -188,7 +190,9 @@ manifest:
       groups:
         - hal
     - name: hal_infineon
-      revision: eae914ed1ad0b54af28191d13da9b8e98fb5cb2b
+      remote: infineon-github
+      repo-path: ifx-zephyr-hal_infineon
+      revision: f16da553d25fa420aa69830e58f94378400f7d71 # wip/2026-ww48
       path: modules/hal/infineon
       groups:
         - hal
@@ -408,7 +412,9 @@ manifest:
       groups:
         - tee
     - name: trusted-firmware-m
-      revision: 3d46d29fb296af1ff278ea3216e6fe0289a8fa7a
+      remote: infineon-github
+      repo-path: ifx-zephyr-trusted-firmware-m
+      revision: 0a733d7df67f04842a989588567fc24e113dcdaa # wip/2026-ww48
       path: modules/tee/tf-m/trusted-firmware-m
       groups:
         - tee
