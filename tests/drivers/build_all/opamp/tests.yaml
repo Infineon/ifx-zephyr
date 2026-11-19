@@ -24,3 +24,4 @@ tests:
   drivers.opamp.build.infineon_ctb:
     platform_allow:
       - kit_pse84_eval/pse846gps2dbzc4a/m55
+      - kit_pse84_eval/pse846gps4dbzc4a/m55

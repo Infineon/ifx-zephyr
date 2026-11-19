@@ -147,6 +147,7 @@ tests:
       - kit_psc3m6_eval/psc3m6ges3ahq1
       - kit_pse84_eval/pse846gps2dbzc4a/m33
       - kit_pse84_eval/pse846gps2dbzc4a/m55
+      - kit_pse84_eval/pse846gps4dbzc4a/m55
       - kit_pse84_ai/pse846gps2dbzc4a/m33
       - kit_pse84_ai/pse846gps2dbzc4a/m55
   drivers.comparator.build.infineon_hppass_csg.standalone:

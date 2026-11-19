@@ -16,8 +16,10 @@ tests:
   sample.boards.infineon.autanalog_multi_seq:
     platform_allow:
       - kit_pse84_eval/pse846gps2dbzc4a/m55
+      - kit_pse84_eval/pse846gps4dbzc4a/m55
     integration_platforms:
       - kit_pse84_eval/pse846gps2dbzc4a/m55
+      - kit_pse84_eval/pse846gps4dbzc4a/m55
     harness: console
     timeout: 10
     harness_config:

@@ -109,6 +109,7 @@ tests:
       - kit_pse84_eval/pse846gps2dbzc4a/m33
       - kit_pse84_eval/pse846gps2dbzc4a/m33/ns
       - kit_pse84_eval/pse846gps2dbzc4a/m55
+      - kit_pse84_eval/pse846gps4dbzc4a/m55
   drivers.gpio.2pin_arduino_customized:
     min_flash: 34
     depends_on:
@@ -139,6 +140,7 @@ tests:
       - kit_pse84_eval/pse846gps2dbzc4a/m33
       - kit_pse84_eval/pse846gps2dbzc4a/m33/ns
       - kit_pse84_eval/pse846gps2dbzc4a/m55
+      - kit_pse84_eval/pse846gps4dbzc4a/m55
     integration_platforms:
       - mimxrt595_evk/mimxrt595s/cm33
   drivers.gpio.st_2pin_arduino:

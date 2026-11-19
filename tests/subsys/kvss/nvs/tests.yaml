@@ -4,6 +4,7 @@ tests:
   keyvalstorage.nvs:
     platform_allow:
       - kit_pse84_eval/pse846gps2dbzc4a/m55
+      - kit_pse84_eval/pse846gps4dbzc4a/m55
       - qemu_x86
       - mps2/an385
   keyvalstorage.nvs.0x00:
