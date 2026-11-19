@@ -8,17 +8,18 @@ name: PSOC Edge84 Evaluation Kit (M55)
 type: mcu
 arch: arm
 ram: 5120
-sysbuild: true
 toolchain:
   - zephyr
 supported:
   - adc
   - bluetooth
   - clock_control
+  - counter
   - dma
   - gpio
   - hwinfo
   - pinctrl
+  - pwm
   - uart
   - usbd
   - spi
@@ -29,3 +30,8 @@ supported:
   - comparator
   - dmic
   - i2c
+  - dac
+  - opamp
+  - arduino_gpio
+  - arduino_i2c
+  - arduino_spi
