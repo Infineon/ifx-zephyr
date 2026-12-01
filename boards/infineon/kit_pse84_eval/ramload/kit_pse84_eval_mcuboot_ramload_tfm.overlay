@@ -1,0 +1,22 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * With CONFIG_MULTIPLE_EXECUTABLE_RAM_REGIONS the per-image executable-RAM
+ * bounds come from boot_get_image_exec_ram_info() (pse84_mcuboot_ramload.c),
+ * not from the single mcuboot,image-ram node. This chosen only points the
+ * (otherwise unused) default window at a real region so MCUboot does not fall
+ * back to the deprecated "no image-ram node" path.
+ *
+ * Pass with -DEXTRA_DTC_OVERLAY_FILE when building
+ * bootloader/mcuboot/boot/zephyr.
+ */
+/ {
+	chosen {
+		mcuboot,image-ram = &m33s_code;
+	};
+};

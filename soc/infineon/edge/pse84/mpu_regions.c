@@ -27,12 +27,20 @@
  * expects bytes, so we multiply by 1024 to convert.
  */
 static const struct arm_mpu_region mpu_regions[] = {
+	/* A zero-size FLASH window (CONFIG_FLASH_SIZE == 0, e.g. a RAM-linked
+	 * XIP=n image with no mapped internal flash) would expand to a region
+	 * whose limit underflows to 0xffffffff, covering the whole address space
+	 * and overlapping SRAM - which faults the ARMv8-M MPU at enable. Only
+	 * emit the FLASH region when there is actually flash to cover.
+	 */
+#if (CONFIG_FLASH_SIZE > 0)
 	MPU_REGION_ENTRY(
 		"FLASH",
 		CONFIG_FLASH_BASE_ADDRESS,
 		REGION_FLASH_ATTR(
 			CONFIG_FLASH_BASE_ADDRESS,
 			CONFIG_FLASH_SIZE * 1024)),
+#endif
 
 	MPU_REGION_ENTRY(
 		"SRAM",

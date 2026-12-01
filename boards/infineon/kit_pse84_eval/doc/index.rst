@@ -588,7 +588,7 @@ board default) and validates the SPE and NSPE independently. TF-M itself
 still handles the run-time transition from secure to non-secure state.
 
 Signing is done by the helper in
-:file:`soc/infineon/edge/pse84/pse84_tfm_signing.cmake`, a thin wrapper around
+:file:`soc/infineon/edge/pse84/pse84_signing_script.cmake`, a thin wrapper around
 the default ``cmake/mcuboot.cmake`` flow. It:
 
 - Includes the stock ``cmake/mcuboot.cmake`` to sign the NSPE. Because the

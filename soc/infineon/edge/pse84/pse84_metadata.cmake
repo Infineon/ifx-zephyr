@@ -3,6 +3,41 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+# Resolve the MCUboot signature key the way cmake/mcuboot.cmake does, returning
+# a (possibly empty) "--key <file>" argument list in OUT_VAR. An unset key or
+# CONFIG_MCUBOOT_GENERATE_UNSIGNED_IMAGE yields an empty list (hash-only image).
+function(pse84_mcuboot_key_args OUT_VAR)
+  set(key_args)
+  if(NOT CONFIG_MCUBOOT_GENERATE_UNSIGNED_IMAGE)
+    set(keyfile "${CONFIG_MCUBOOT_SIGNATURE_KEY_FILE}")
+    string(CONFIGURE "${keyfile}" keyfile)
+    if(NOT "${keyfile}" STREQUAL "")
+      if(NOT IS_ABSOLUTE "${keyfile}")
+        if(EXISTS "${APPLICATION_CONFIG_DIR}/${keyfile}")
+          set(keyfile "${APPLICATION_CONFIG_DIR}/${keyfile}")
+        elseif(WEST_TOPDIR)
+          set(keyfile "${WEST_TOPDIR}/${keyfile}")
+        endif()
+      endif()
+      set(key_args --key "${keyfile}")
+    endif()
+  endif()
+  set(${OUT_VAR} "${key_args}" PARENT_SCOPE)
+endfunction()
+
+# Rebase a devicetree partition address to the SAHB-S programming alias used by
+# the flasher, returning the result in OUT_VAR. With zephyr,mapped-partition the
+# address is already absolute; CBUS-S partitions additionally need the
+# CONFIG_BUILD_OUTPUT_ADJUST_LMA shift on top, RRAM partitions do not.
+function(pse84_lma_hex_addr PART_ADDR OUT_VAR)
+  if(CONFIG_BUILD_OUTPUT_ADJUST_LMA)
+    math(EXPR hex_addr "${PART_ADDR} + ${CONFIG_BUILD_OUTPUT_ADJUST_LMA}" OUTPUT_FORMAT HEXADECIMAL)
+  else()
+    set(hex_addr ${PART_ADDR})
+  endif()
+  set(${OUT_VAR} ${hex_addr} PARENT_SCOPE)
+endfunction()
+
 # Adds ext-boot metadata header to a PSE84 CM33 secure hex image using imgtool.
 # Derives partition addresses and sizes from the devicetree.
 #
@@ -53,14 +88,8 @@ function(pse84_add_extboot_metadata INPUT_FILE OUTPUT_FILE)
 
   # With zephyr,mapped-partition, dt_reg_addr already returns the absolute
   # address (translated through the parent's `ranges`), so no flash base
-  # needs to be added. Partitions in the CBUS-S address space still need
-  # BUILD_OUTPUT_ADJUST_LMA on top to rebase to the SAHB-S programming
-  # alias used by the flasher; RRAM partitions do not need this.
-  if(CONFIG_BUILD_OUTPUT_ADJUST_LMA)
-    math(EXPR hex_addr "${part_addr} + ${CONFIG_BUILD_OUTPUT_ADJUST_LMA}" OUTPUT_FORMAT HEXADECIMAL)
-  else()
-    set(hex_addr ${part_addr})
-  endif()
+  # needs to be added.
+  pse84_lma_hex_addr(${part_addr} hex_addr)
 
   set_property(GLOBAL APPEND PROPERTY extra_post_build_commands
     COMMAND ${PYTHON_EXECUTABLE} ${IMGTOOL} sign --version "0.0.0+0"
@@ -107,34 +136,14 @@ function(pse84_sign_tfm INPUT_FILE OUTPUT_FILE SLOT_LABEL)
     set(align_args --align ${write_block_size})
   endif()
 
-  # Resolve the MCUboot signature key the same way cmake/mcuboot.cmake does.
-  # An unset key or CONFIG_MCUBOOT_GENERATE_UNSIGNED_IMAGE yields a hash-only
-  # (unsigned) image, matching the Non-Secure image's signing.
-  set(key_args)
-  if(NOT CONFIG_MCUBOOT_GENERATE_UNSIGNED_IMAGE)
-    set(keyfile "${CONFIG_MCUBOOT_SIGNATURE_KEY_FILE}")
-    string(CONFIGURE "${keyfile}" keyfile)
-    if(NOT "${keyfile}" STREQUAL "")
-      if(NOT IS_ABSOLUTE "${keyfile}")
-        if(EXISTS "${APPLICATION_CONFIG_DIR}/${keyfile}")
-          set(keyfile "${APPLICATION_CONFIG_DIR}/${keyfile}")
-        elseif(WEST_TOPDIR)
-          set(keyfile "${WEST_TOPDIR}/${keyfile}")
-        endif()
-      endif()
-      set(key_args --key "${keyfile}")
-    endif()
-  endif()
+  # Resolve the MCUboot signature key the same way cmake/mcuboot.cmake does, so
+  # the SPE is validated with the same key as the Non-Secure image.
+  pse84_mcuboot_key_args(key_args)
 
   # With zephyr,mapped-partition, dt_reg_addr already returns the absolute
-  # address. Partitions in the CBUS-S address space still need
-  # BUILD_OUTPUT_ADJUST_LMA on top to rebase to the SAHB-S programming alias
-  # used by the flasher (see pse84_add_extboot_metadata).
-  if(CONFIG_BUILD_OUTPUT_ADJUST_LMA)
-    math(EXPR hex_addr "${part_addr} + ${CONFIG_BUILD_OUTPUT_ADJUST_LMA}" OUTPUT_FORMAT HEXADECIMAL)
-  else()
-    set(hex_addr ${part_addr})
-  endif()
+  # address. Partitions in the CBUS-S address space still need the SAHB-S
+  # rebase (see pse84_add_extboot_metadata).
+  pse84_lma_hex_addr(${part_addr} hex_addr)
 
   set_property(GLOBAL APPEND PROPERTY extra_post_build_commands
     COMMAND ${PYTHON_EXECUTABLE} ${IMGTOOL} sign
@@ -142,6 +151,60 @@ function(pse84_sign_tfm INPUT_FILE OUTPUT_FILE SLOT_LABEL)
       --header-size ${CONFIG_ROM_START_OFFSET} --pad-header
       --slot-size ${slot_size} ${align_args} ${key_args}
       --hex-addr ${hex_addr}
+      ${INPUT_FILE} ${OUTPUT_FILE}
+  )
+  set_property(GLOBAL APPEND PROPERTY extra_post_build_byproducts ${OUTPUT_FILE})
+endfunction()
+
+# Signs a PSE84 image as an MCUboot RAM-load image: MCUboot copies it from its
+# flash slot into SRAM and runs it there. RAM-load decouples the store address
+# from the run address, which the single CONFIG_BUILD_OUTPUT_ADJUST_LMA shift
+# cannot express (and which is XIP-gated off in a CONFIG_XIP=n build), so both
+# are passed explicitly: --load-addr is the SRAM run address (the RAM_LABEL
+# node), --hex-addr is the slot's SAHB programming alias.
+#
+# Usage: pse84_sign_ramload(<input> <output> <slot_nodelabel> <ram_nodelabel> [PAD_HEADER])
+#   PAD_HEADER prepends the MCUboot header; pass it for the TF-M SPE binary,
+#   which does not reserve header space. A Zephyr image reserves it via
+#   ROM_START_OFFSET and omits the flag.
+function(pse84_sign_ramload INPUT_FILE OUTPUT_FILE SLOT_LABEL RAM_LABEL)
+  cmake_parse_arguments(ARG "PAD_HEADER" "" "" ${ARGN})
+
+  dt_nodelabel(slot_node NODELABEL "${SLOT_LABEL}" REQUIRED)
+  dt_reg_addr(slot_addr PATH ${slot_node})
+  dt_reg_size(slot_size PATH ${slot_node})
+
+  dt_nodelabel(ram_node NODELABEL "${RAM_LABEL}" REQUIRED)
+  dt_reg_addr(load_addr PATH ${ram_node})
+
+  # The flasher programs through the SAHB alias. A CBUS slot view (0x08.../
+  # 0x18...) rebases to SAHB (0x60.../0x70...) by +0x58000000; a slot already
+  # given as an SBUS alias (0x60..., e.g. m55_xip) is programmed where it is.
+  # cmake math(EXPR) has no comparison operators, so normalise to decimal and
+  # compare with if().
+  math(EXPR slot_addr_dec "${slot_addr}")
+  math(EXPR sbus_base_dec "0x60000000")
+  if(slot_addr_dec LESS sbus_base_dec)
+    math(EXPR hex_addr "${slot_addr} + 0x58000000" OUTPUT_FORMAT HEXADECIMAL)
+  else()
+    set(hex_addr ${slot_addr})
+  endif()
+
+  if(ARG_PAD_HEADER)
+    set(pad_header_arg --pad-header)
+  else()
+    set(pad_header_arg)
+  endif()
+
+  # Resolve the MCUboot signature key as cmake/mcuboot.cmake does.
+  pse84_mcuboot_key_args(key_args)
+
+  set_property(GLOBAL APPEND PROPERTY extra_post_build_commands
+    COMMAND ${PYTHON_EXECUTABLE} ${IMGTOOL} sign
+      --version ${CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION}
+      --header-size ${CONFIG_ROM_START_OFFSET} ${pad_header_arg}
+      --slot-size ${slot_size} --align 1 ${key_args}
+      --load-addr ${load_addr} --hex-addr ${hex_addr}
       ${INPUT_FILE} ${OUTPUT_FILE}
   )
   set_property(GLOBAL APPEND PROPERTY extra_post_build_byproducts ${OUTPUT_FILE})

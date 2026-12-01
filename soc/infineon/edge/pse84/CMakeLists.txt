@@ -37,6 +37,12 @@ if(CONFIG_BUILD_WITH_TFM)
     )
   endif()
 
+  if(CONFIG_MCUBOOT_BOOTLOADER_MODE_RAM_LOAD)
+    set_property(TARGET zephyr_property_target APPEND PROPERTY TFM_CMAKE_OPTIONS
+      -DIFX_RAM_LOAD=ON
+    )
+  endif()
+
   if(CONFIG_BOARD_KIT_PSE84_AI)
     set_property(TARGET zephyr_property_target APPEND PROPERTY TFM_CMAKE_OPTIONS
       -DIFX_BSP_GENERATED_FILES_OUTPUT_PATH=${ZEPHYR_HAL_INFINEON_MODULE_DIR}/zephyr-ifx-cycfg/pse84/kit_pse84_ai
@@ -86,6 +92,11 @@ zephyr_include_directories(security_config)
 zephyr_sources(security_config/pse84_boot.c)
 
 zephyr_sources(mpu_regions.c)
+
+# Provides boot_get_image_exec_ram_info() for the 2-image RAM-load bootloader
+# (TF-M SPE + NSPE copied to separate SRAM windows). Only compiled into MCUboot,
+# which is the only build that selects CONFIG_MULTIPLE_EXECUTABLE_RAM_REGIONS.
+zephyr_sources_ifdef(CONFIG_MULTIPLE_EXECUTABLE_RAM_REGIONS pse84_mcuboot_ramload.c)
 
 zephyr_sources_ifdef(CONFIG_PM power.c)
 if(NOT CONFIG_TRUSTED_EXECUTION_NONSECURE)

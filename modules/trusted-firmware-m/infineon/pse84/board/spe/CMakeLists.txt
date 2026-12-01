@@ -10,6 +10,12 @@ set(ifx_tfm_board_dir ${IFX_FAMILY_SOURCE_DIR}/board)
 
 add_subdirectory(${ifx_tfm_board_dir}/spe ifx_board_spe)
 
+# Selects the SRAM execution regions in the board's ifx_tfm_image_config.h.
+target_compile_definitions(platform_region_defs
+    INTERFACE
+        $<$<BOOL:${IFX_RAM_LOAD}>:IFX_RAM_LOAD>
+)
+
 target_include_directories(ifx_pdl_inc_s
     INTERFACE
         ${ifx_tfm_board_dir}/shared

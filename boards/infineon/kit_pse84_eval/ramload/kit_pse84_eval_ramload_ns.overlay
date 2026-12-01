@@ -1,0 +1,32 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Link and run the NSPE from the m33_code non-secure SRAM window (0x24058000,
+ * 404 kB). zephyr,sram also supplies the imgtool --load-addr for the RAM-load
+ * header, and must match IFX_CM33_NS_IMAGE_EXECUTE_ADDR in TF-M's
+ * project_memory_layout.h (the SPE's jump target).
+ *
+ * The m33_code node is deleted and replaced with a plain mmio-sram node so the
+ * SoC static MPU table does not emit an executable "M33CODE" region overlapping
+ * the zephyr,sram-derived "SRAM" region at the same base (same fix as the
+ * secure single-image RAM-load flow).
+ *
+ * Pair with kit_pse84_eval_ramload_ns.conf.
+ */
+/delete-node/ &m33_code;
+
+/ {
+	sram_ramload_ns: memory@24058000 {
+		compatible = "mmio-sram";
+		reg = <0x24058000 0x65000>;
+	};
+
+	chosen {
+		zephyr,sram = &sram_ramload_ns;
+	};
+};

@@ -6,8 +6,8 @@
 # PSE84 image signing and merging.
 # The reusable imgtool helpers live in pse84_metadata.cmake
 # (pse84_add_extboot_metadata for the boot ROM ext-boot header,
-# pse84_sign_tfm for an MCUboot image-0 header); the MCUboot + TF-M
-# SIGNING_SCRIPT wrapper lives in pse84_tfm_signing.cmake (it must be a
+# pse84_sign_tfm for an MCUboot image-0 header); the deferred MCUboot + TF-M
+# SIGNING_SCRIPT wrapper lives in pse84_signing_script.cmake (it must be a
 # separate file because Zephyr invokes it via the SIGNING_SCRIPT property).
 # Which of the hexes below `west flash` programs is selected at the end of
 # this file (see "Runner hex selection").
@@ -37,7 +37,7 @@
 #   TF-M SPE+NSPE + MCUboot         SPE signed as MCUboot       tfm_merged.hex
 #                                     image 0; NS signed by
 #                                     mcuboot.cmake; merge in
-#                                     pse84_tfm_signing.cmake
+#                                     pse84_signing_script.cmake
 #
 # The NS core always pairs with a TF-M SPE built on the secure core, so a
 # Non-Secure build always flashes the merged SPE + NS image.
@@ -73,15 +73,23 @@ if(CONFIG_BUILD_WITH_TFM AND NOT CONFIG_TFM_BL2)
     # Here MCUboot validates both images it loads, so the SPE (image 0) gets
     # a proper MCUboot image-0 header signed with the same key and parameters
     # as the Non-Secure image, which cmake/mcuboot.cmake signs.
-    pse84_sign_tfm($<TARGET_PROPERTY:tfm,TFM_S_HEX_FILE>
-                            ${pse84_tfm_s_signed_hex} m33s_xip)
+    if(CONFIG_MCUBOOT_BOOTLOADER_MODE_RAM_LOAD)
+      # RAM-load: MCUboot copies image 0 (SPE) from m33s_xip into the m33s_code
+      # SRAM window and runs it there. The NSPE (image 1) is signed and merged
+      # by the signing script.
+      pse84_sign_ramload($<TARGET_PROPERTY:tfm,TFM_S_HEX_FILE>
+                         ${pse84_tfm_s_signed_hex} m33s_xip m33s_code PAD_HEADER)
+    else()
+      pse84_sign_tfm($<TARGET_PROPERTY:tfm,TFM_S_HEX_FILE>
+                              ${pse84_tfm_s_signed_hex} m33s_xip)
+    endif()
 
     # The merged hex must contain the *signed* NSPE so MCUboot finds a valid
     # header at its slot. Defer the merge to the signing script, which runs
     # after NS signing has produced zephyr.signed.hex, and point the runner
     # at the merged image.
     set_target_properties(zephyr_property_target PROPERTIES
-      SIGNING_SCRIPT ${CMAKE_CURRENT_LIST_DIR}/pse84_tfm_signing.cmake)
+      SIGNING_SCRIPT ${CMAKE_CURRENT_LIST_DIR}/pse84_signing_script.cmake)
     set_property(GLOBAL PROPERTY pse84_tfm_s_merge_hex_file
                                  ${pse84_tfm_s_signed_hex})
     set_property(GLOBAL PROPERTY pse84_merged_hex_file
@@ -131,7 +139,7 @@ endif()
 #   secure M33 or MCUboot-loaded image      -> <kernel>.signed.hex
 #   Non-Secure build (always TF-M SPE + NS) -> tfm_merged.hex
 # In the TF-M + MCUboot case the stock cmake/mcuboot.cmake later resets
-# hex_file to zephyr.signed.hex, so pse84_tfm_signing.cmake re-asserts the
+# hex_file to zephyr.signed.hex, so pse84_signing_script.cmake re-asserts the
 # merged hex after that flow runs.
 # --------------------------------------------------------------------------
 if((CONFIG_CPU_CORTEX_M33 AND CONFIG_TRUSTED_EXECUTION_SECURE)
