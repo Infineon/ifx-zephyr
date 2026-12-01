@@ -72,8 +72,3 @@ arduino_spi: &scb10 {
 &peri0_group1_16bit_2 {
 	status = "okay";
 };
-
-/* A0 to A5 and D8 are on port 15. */
-&gpio_prt15 {
-	status = "okay";
-};
