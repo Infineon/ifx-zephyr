@@ -1,0 +1,26 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+ * SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * MCUboot image slots for kit_pse84_eval, used with kit_pse84_eval_mcuboot.conf:
+ *   image 0 (CM33 Secure)     : slot0/slot1 (from kit_pse84_eval_m33.dtsi)
+ *   image 1 (CM33 Non-Secure) : slot2/slot3 (m33_xip/m33_upgrade)
+ *   image 2 (CM55)            : slot4/slot5 (m55_xip/m55_upgrade)
+ */
+
+/ {
+	chosen {
+		zephyr,code-partition = &boot_partition;
+		zephyr,flash = &rram0;
+	};
+};
+
+slot2_partition: &m33_xip {};
+
+slot3_partition: &m33_upgrade {};
+
+slot4_partition: &m55_xip {};
+
+slot5_partition: &m55_upgrade {};
