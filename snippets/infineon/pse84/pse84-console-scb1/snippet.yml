@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: pse84-console-scb1
+description: |
+  Console on SCB1 (MiniProg4 VCOM) with SCB2 disabled, for the kit_pse84_eval
+  core that does not host mcumgr in the in-app DFU flow.
+
+boards:
+  /kit_pse84_eval\/[^/]+\/(m33\/ns|m55)/:
+    append:
+      EXTRA_DTC_OVERLAY_FILE: scb2_disable.overlay

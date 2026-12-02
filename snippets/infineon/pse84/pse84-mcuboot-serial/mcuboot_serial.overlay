@@ -6,11 +6,11 @@
  */
 
 /*
- * MCUboot serial recovery for kit_pse84_eval, applied on top of the MCUboot
- * board overlay. Console/log moves to SCB1 (MiniProg4 VCOM) so SCB2 (uart2,
+ * MCUboot serial recovery for kit_pse84_eval, applied after the pse84-mcuboot
+ * snippet. Console/log moves to SCB1 (MiniProg4 VCOM) so SCB2 (uart2,
  * KitProg3 VCOM) is free for the mcumgr transport.
  */
-#include "kit_pse84_eval_console_scb1.dtsi"
+#include "../common/console_scb1.dtsi"
 
 / {
 	chosen {

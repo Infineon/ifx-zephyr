@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: pse84-dfu-multi
+description: |
+  In-app multi-image DFU host on kit_pse84_eval (CM33 NS or CM55): mcumgr on
+  SCB2, console on SCB1 and the 2-image slot layout.
+
+boards:
+  /kit_pse84_eval\/[^/]+\/(m33\/ns|m55)/:
+    append:
+      EXTRA_CONF_FILE:
+        - smp_app.conf
+        - dfu_multi.conf
+      EXTRA_DTC_OVERLAY_FILE:
+        - smp_app.overlay
+        - dfu_multi.overlay

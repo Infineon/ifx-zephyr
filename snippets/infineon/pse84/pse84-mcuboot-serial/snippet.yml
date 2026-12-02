@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: pse84-mcuboot-serial
+description: |
+  MCUboot serial recovery for kit_pse84_eval over SCB2 (KitProg3 VCOM), with
+  the console on SCB1. Apply after pse84-mcuboot.
+
+boards:
+  /kit_pse84_eval\/[^/]+\/m33/:
+    append:
+      EXTRA_CONF_FILE: mcuboot_serial.conf
+      EXTRA_DTC_OVERLAY_FILE: mcuboot_serial.overlay

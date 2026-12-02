@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: pse84-ramload
+description: |
+  MCUboot RAM load of the TF-M SPE and the CM33 NSPE on kit_pse84_eval EPC4.
+  Apply after pse84-mcuboot on the bootloader, and alone on the CM33 NS image.
+
+boards:
+  kit_pse84_eval/pse846gps4dbzc4a/m33:
+    append:
+      EXTRA_CONF_FILE: mcuboot_ramload_tfm.conf
+      EXTRA_DTC_OVERLAY_FILE: mcuboot_ramload_tfm.overlay
+  kit_pse84_eval/pse846gps4dbzc4a/m33/ns:
+    append:
+      EXTRA_CONF_FILE: ramload_ns.conf
+      EXTRA_DTC_OVERLAY_FILE: ramload_ns.overlay

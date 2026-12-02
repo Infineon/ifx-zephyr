@@ -85,37 +85,37 @@ SRF client. Omit it on either image and the CM55 never starts.
 
 By default TF-M executes both CM33 images from NVM (`m33s_nvm`, `m33_nvm`).
 When the CM33-NS image is built with `CONFIG_MCUBOOT_BOOTLOADER_MODE_RAM_LOAD=y`
-(set by `kit_pse84_eval_ramload_ns.conf`), the SoC CMake passes
+(set by `ramload_ns.conf`), the SoC CMake passes
 `-DIFX_RAM_LOAD=ON` to TF-M and the Zephyr TF-M board CMake defines
 `IFX_RAM_LOAD` for the region definitions. The EPC4 hal header
 `zephyr-ifx-cycfg/pse84/kit_pse84_eval_epc4/ifx_tfm_image_config.h` then
 selects `m33s_code` (SBUS-S `0x34002000`) for the SPE and `m33_code`
 (SBUS-NS `0x24058000`) for the NSPE. Only EPC4 defines the `m33s_code` region.
 
-## Configuration fragments
+## Snippets
 
-The RAM-load fragments live in `boards/infineon/kit_pse84_eval/ramload/`; the
-three-image MCUboot base and the CM55 fragment live in
-`boards/infineon/kit_pse84_eval/`:
+The bootloader is built with the `pse84-mcuboot` snippet followed by this
+`pse84-ramload` snippet; the NSPE is built with `pse84-ramload` alone. The
+snippet selects its files by board target:
 
-| Fragment | Applied to | Purpose |
+| File | Applied to | Purpose |
 | --- | --- | --- |
-| `kit_pse84_eval_mcuboot.conf` | bootloader | three images, swap-using-move, no signature check |
-| `kit_pse84_eval_mcuboot.overlay` | bootloader | RRAM boot device, `slot2..slot5` partition labels |
-| `ramload/kit_pse84_eval_mcuboot_ramload_tfm.conf` | bootloader | RAM-load of images 0 and 1, multiple exec-RAM regions, code relocation off |
-| `ramload/kit_pse84_eval_mcuboot_ramload_tfm.overlay` | bootloader | default exec-RAM window (`mcuboot,image-ram = &m33s_code`) |
-| `ramload/kit_pse84_eval_ramload_ns.conf` | NSPE app | `XIP=n`, RAM-load signing, `CODE_DATA_RELOCATION=n` |
-| `ramload/kit_pse84_eval_ramload_ns.overlay` | NSPE app | `zephyr,sram` → `m33_code` at `0x24058000` |
-| `kit_pse84_eval_slot.conf` | CM55 app | MCUboot chain-load image (reserves the 0x400 header) |
+| `pse84-mcuboot/mcuboot.conf` | bootloader | three images, swap-using-move, no signature check |
+| `pse84-mcuboot/mcuboot.overlay` | bootloader | RRAM boot device, `slot2..slot5` partition labels |
+| `pse84-ramload/mcuboot_ramload_tfm.conf` | bootloader (`.../m33`) | RAM-load of images 0 and 1, multiple exec-RAM regions, code relocation off |
+| `pse84-ramload/mcuboot_ramload_tfm.overlay` | bootloader (`.../m33`) | default exec-RAM window (`mcuboot,image-ram = &m33s_code`) |
+| `pse84-ramload/ramload_ns.conf` | NSPE app (`.../m33/ns`) | `XIP=n`, RAM-load signing, `CODE_DATA_RELOCATION=n` |
+| `pse84-ramload/ramload_ns.overlay` | NSPE app (`.../m33/ns`) | `zephyr,sram` → `m33_code` at `0x24058000` |
+| `boards/infineon/kit_pse84_eval/kit_pse84_eval_slot.conf` | CM55 app | MCUboot chain-load image (reserves the 0x400 header) |
+
+The snippet only lists EPC4 targets; on other targets it adds nothing.
 
 ## Step 1 — Build the bootloader (3 images)
 
 ```shell
-BD=$ZEPHYR_BASE/boards/infineon/kit_pse84_eval
 west build -p always -b kit_pse84_eval/pse846gps4dbzc4a/m33 \
-    ../bootloader/mcuboot/boot/zephyr -d build_mcuboot_ramload_tfm \
-    -- "-DEXTRA_CONF_FILE=$BD/kit_pse84_eval_mcuboot.conf;$BD/ramload/kit_pse84_eval_mcuboot_ramload_tfm.conf" \
-       "-DEXTRA_DTC_OVERLAY_FILE=$BD/kit_pse84_eval_mcuboot.overlay;$BD/ramload/kit_pse84_eval_mcuboot_ramload_tfm.overlay"
+    -S pse84-mcuboot -S pse84-ramload \
+    ../bootloader/mcuboot/boot/zephyr -d build_mcuboot_ramload_tfm
 ```
 
 Sanity check: the build report shows `M33SCODE: 0 B` and `M33CODE: 0 B` (the
@@ -128,10 +128,8 @@ together. Replace `samples/hello_world` with your NS application.
 
 ```shell
 west build -p always -b kit_pse84_eval/pse846gps4dbzc4a/m33/ns \
-    samples/hello_world -d build_tfm_ns_ramload \
-    -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/ramload/kit_pse84_eval_ramload_ns.conf" \
-       -DEXTRA_DTC_OVERLAY_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/ramload/kit_pse84_eval_ramload_ns.overlay" \
-       -DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y
+    -S pse84-ramload samples/hello_world -d build_tfm_ns_ramload \
+    -- -DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y
 ```
 
 Verify the SPE relinked into SRAM (entry and first LOAD segment in `0x34002xxx`):
@@ -223,14 +221,12 @@ Both are CMSIS-DAP probes, so select the KitProg3 for flashing with
 
 ### Build the bootloader with serial recovery
 
-Add the serial recovery fragments after the RAM-load ones:
+Add the `pse84-mcuboot-serial` snippet after the RAM-load one:
 
 ```shell
-BD=$ZEPHYR_BASE/boards/infineon/kit_pse84_eval
 west build -p always -b kit_pse84_eval/pse846gps4dbzc4a/m33 \
-    ../bootloader/mcuboot/boot/zephyr -d build_mcuboot_ramload_serial \
-    -- "-DEXTRA_CONF_FILE=$BD/kit_pse84_eval_mcuboot.conf;$BD/ramload/kit_pse84_eval_mcuboot_ramload_tfm.conf;$BD/kit_pse84_eval_mcuboot_serial.conf" \
-       "-DEXTRA_DTC_OVERLAY_FILE=$BD/kit_pse84_eval_mcuboot.overlay;$BD/ramload/kit_pse84_eval_mcuboot_ramload_tfm.overlay;$BD/kit_pse84_eval_mcuboot_serial.overlay"
+    -S pse84-mcuboot -S pse84-ramload -S pse84-mcuboot-serial \
+    ../bootloader/mcuboot/boot/zephyr -d build_mcuboot_ramload_serial
 ```
 
 Recovery mode is entered by holding SW2 (P8.3) while resetting. Optionally add

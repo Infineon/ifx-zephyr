@@ -4,7 +4,7 @@ A step-by-step guide to update both application images (CM33 Non-Secure
 and CM55) at run time from a single `smp_svr` application over
 `mcumgr`/SMP, with no bootloader recovery button required.
 
-One overlay pair (`smp_app.overlay` + `dfu_multi.overlay`) gives the hosting
+One snippet (`pse84-dfu-multi`) gives the hosting
 core a 2-image slot layout with a fixed identity:
 
 * `-n 0` = CM33 Non-Secure image
@@ -54,8 +54,8 @@ noted inline.
 | smp_svr build | `build_ns_host` | `build_cm55_host` |
 | plain peer build | `build_cm55_plain` (CM55) | `build_ns_plain` (CM33-NS) |
 
-The host owns SCB2 (mcumgr); the peer is built with `scb2_disable.overlay` so it
-does not re-init SCB2 and moves its own console to SCB1.
+The host owns SCB2 (mcumgr); the peer is built with the `pse84-console-scb1`
+snippet so it does not re-init SCB2 and moves its own console to SCB1.
 
 ---
 
@@ -64,23 +64,20 @@ does not re-init SCB2 and moves its own console to SCB1.
 ### 3.1 Bootloader (MCUboot)
 
 MCUboot must manage three images (CM33-S, CM33-NS, CM55) and keep its console
-on SCB1, so it is built with the serial recovery files on top of its board
-configuration from the MCUboot repository. See the serial recovery guide for
-details.
+on SCB1, so it is built with the `pse84-mcuboot` and `pse84-mcuboot-serial`
+snippets. See the serial recovery guide for details.
 
 ```bash
 west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m33 -d build_mcuboot \
-  bootloader/mcuboot/boot/zephyr \
-  -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_mcuboot_serial.conf" \
-     -DEXTRA_DTC_OVERLAY_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_mcuboot_serial.overlay"
+  -S pse84-mcuboot -S pse84-mcuboot-serial \
+  bootloader/mcuboot/boot/zephyr
 ```
 
 ### 3.2 Build the `smp_svr` host
 
-Overlays: `smp_app.overlay` (mcumgr on SCB2 + console on SCB1) plus
-`dfu_multi.overlay` (the 2-image slot layout).
-Confs: `slot.conf` (chain-load) + the sample's `serial.conf` (SMP-over-UART) +
-`smp_app.conf` (large mcumgr buffers/MTU 2048) + `dfu_multi.conf`.
+The `pse84-dfu-multi` snippet adds mcumgr on SCB2 with the console on SCB1,
+large mcumgr buffers (MTU 2048) and the 2-image slot layout.
+Confs: `slot.conf` (chain-load) + the sample's `serial.conf` (SMP-over-UART).
 
 > **Required on *every* multicore build (host, peer, both payloads):**
 > `-DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y`. It compiles in the CM33-NS
@@ -91,9 +88,8 @@ Confs: `slot.conf` (chain-load) + the sample's `serial.conf` (SMP-over-UART) +
 Option A (CM33-NS hosts `smp_svr`):
 ```bash
 west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m33/ns -d build_ns_host \
-  $ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr \
-  -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_slot.conf;$ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr/serial.conf;$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_smp_app.conf;$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_dfu_multi.conf" \
-     -DEXTRA_DTC_OVERLAY_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_smp_app.overlay;$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_dfu_multi.overlay" \
+  -S pse84-dfu-multi $ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr \
+  -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_slot.conf;$ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr/serial.conf" \
      -DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y
 ```
 
@@ -101,9 +97,8 @@ Option B (CM55 hosts `smp_svr`) (also needs `PSE84_CM33_BUILD_DIR`
 pointing at the CM33-NS peer build from §3.3, built *first*):
 ```bash
 west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m55 -d build_cm55_host \
-  $ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr \
-  -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_slot.conf;$ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr/serial.conf;$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_smp_app.conf;$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_dfu_multi.conf" \
-     -DEXTRA_DTC_OVERLAY_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_smp_app.overlay;$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_dfu_multi.overlay" \
+  -S pse84-dfu-multi $ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr \
+  -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_slot.conf;$ZEPHYR_BASE/samples/subsys/mgmt/mcumgr/smp_svr/serial.conf" \
      -DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y \
      -DPSE84_CM33_BUILD_DIR=build_ns_plain
 ```
@@ -114,16 +109,15 @@ west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m55 -d build_cm55_host \
 
 ### 3.3 Build the plain peer (the core NOT hosting `smp_svr`)
 
-`scb2_disable.overlay` frees the SCB2 mcumgr UART for the host and moves the
-peer console to SCB1. The CM33-NS peer also needs
+The `pse84-console-scb1` snippet frees the SCB2 mcumgr UART for the host and
+moves the peer console to SCB1. The CM33-NS peer also needs
 `-DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y` (it starts the CM55).
 
 Peer = CM55 (use when CM33-NS hosts):
 ```bash
 west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m55 -d build_cm55_plain \
-  $ZEPHYR_BASE/samples/basic/blinky \
+  -S pse84-console-scb1 $ZEPHYR_BASE/samples/basic/blinky \
   -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_slot.conf" \
-     -DEXTRA_DTC_OVERLAY_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_scb2_disable.overlay" \
      -DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y \
      -DPSE84_CM33_BUILD_DIR=build_ns_host
 ```
@@ -131,9 +125,8 @@ west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m55 -d build_cm55_plain 
 Peer = CM33-NS (use when CM55 hosts):
 ```bash
 west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m33/ns -d build_ns_plain \
-  $ZEPHYR_BASE/samples/basic/blinky \
+  -S pse84-console-scb1 $ZEPHYR_BASE/samples/basic/blinky \
   -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_slot.conf" \
-     -DEXTRA_DTC_OVERLAY_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_scb2_disable.overlay" \
      -DCONFIG_PSOC_EDGE_M55_SRF_SUPPORT=y
 ```
 
@@ -160,7 +153,7 @@ west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m55 -d build_cm55_payloa
 
 > **Payload console.** With only `slot.conf` (+ SRF flag), payload consoles stay
 > on board-default **SCB2** (`/dev/ttyACM1`); MCUboot swap logs are on SCB1
-> (`/dev/ttyACM0`). Add `scb2_disable.overlay` (peer) / `smp_app.overlay` (host)
+> (`/dev/ttyACM0`). Add `-S pse84-console-scb1` (peer) / `-S pse84-dfu-multi` (host)
 > to route payload output to SCB1.
 
 ---

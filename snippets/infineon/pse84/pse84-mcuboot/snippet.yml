@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Infineon Technologies AG,
+# SPDX-FileCopyrightText: or an affiliate of Infineon Technologies AG. All rights reserved.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: pse84-mcuboot
+description: |
+  MCUboot for kit_pse84_eval with three images (CM33 Secure, CM33 Non-Secure,
+  CM55), swap-using-move and no signature check. Use when building
+  bootloader/mcuboot/boot/zephyr.
+
+boards:
+  /kit_pse84_eval\/[^/]+\/m33/:
+    append:
+      EXTRA_CONF_FILE: mcuboot.conf
+      EXTRA_DTC_OVERLAY_FILE: mcuboot.overlay

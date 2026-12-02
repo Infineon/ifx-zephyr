@@ -11,9 +11,6 @@
  * not from the single mcuboot,image-ram node. This chosen only points the
  * (otherwise unused) default window at a real region so MCUboot does not fall
  * back to the deprecated "no image-ram node" path.
- *
- * Pass with -DEXTRA_DTC_OVERLAY_FILE when building
- * bootloader/mcuboot/boot/zephyr.
  */
 / {
 	chosen {

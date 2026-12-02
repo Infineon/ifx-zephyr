@@ -8,15 +8,13 @@
 /*
  * Link and run the NSPE from the m33_code non-secure SRAM window (0x24058000,
  * 404 kB). zephyr,sram also supplies the imgtool --load-addr for the RAM-load
- * header, and must match IFX_CM33_NS_IMAGE_EXECUTE_ADDR in TF-M's
- * project_memory_layout.h (the SPE's jump target).
+ * header, and must match IFX_CM33_NS_IMAGE_EXECUTE_ADDR, which the EPC4
+ * ifx_tfm_image_config.h selects with IFX_RAM_LOAD (the SPE's jump target).
  *
  * The m33_code node is deleted and replaced with a plain mmio-sram node so the
  * SoC static MPU table does not emit an executable "M33CODE" region overlapping
  * the zephyr,sram-derived "SRAM" region at the same base (same fix as the
  * secure single-image RAM-load flow).
- *
- * Pair with kit_pse84_eval_ramload_ns.conf.
  */
 /delete-node/ &m33_code;
 

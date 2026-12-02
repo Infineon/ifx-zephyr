@@ -42,27 +42,26 @@ USB serial and can swap after a replug — re-derive per session
 
 ## 2. Build
 
-MCUboot is built for the secure M33 core. Its base configuration comes from the
-MCUboot repository (`boot/zephyr/boards/kit_pse84_eval_pse846gps2dbzc4a_m33.*`,
-swap-using-move); the serial recovery files below are applied on top and raise
-`UPDATEABLE_IMAGE_NUMBER` to 3 so it manages all three images (CM33-S, CM33-NS,
-CM55). The applications are built with `kit_pse84_eval_slot.conf`, which enables
-MCUboot chain-loading.
+MCUboot is built for the secure M33 core. The `pse84-mcuboot` snippet sets up
+three images (CM33-S, CM33-NS, CM55) with swap-using-move, and the
+`pse84-mcuboot-serial` snippet adds serial recovery on top. The applications
+are built with `kit_pse84_eval_slot.conf`, which enables MCUboot chain-loading.
 
 ### 2.1 Bootloader (MCUboot, serial recovery enabled)
 
 ```bash
 west build -p always -b kit_pse84_eval/pse846gps2dbzc4a/m33 -d build_mcuboot \
-  bootloader/mcuboot/boot/zephyr \
-  -- -DEXTRA_CONF_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_mcuboot_serial.conf" \
-     -DEXTRA_DTC_OVERLAY_FILE="$ZEPHYR_BASE/boards/infineon/kit_pse84_eval/kit_pse84_eval_mcuboot_serial.overlay"
+  -S pse84-mcuboot -S pse84-mcuboot-serial \
+  bootloader/mcuboot/boot/zephyr
 ```
 
-* `kit_pse84_eval_mcuboot_serial.conf`: `UPDATEABLE_IMAGE_NUMBER=3`, serial
-  recovery over SCB2 with GPIO entrance, and
+The `pse84-mcuboot-serial` snippet (`snippets/infineon/pse84/pse84-mcuboot-serial/`)
+provides:
+
+* `mcuboot_serial.conf`: serial recovery over SCB2 with GPIO entrance, and
   `BOOT_SERIAL_UNALIGNED_BUFFER_SIZE=256` (matches the QSPI 256-byte page to
   avoid corrupting uploads).
-* `kit_pse84_eval_mcuboot_serial.overlay`: console on SCB1, `uart-mcumgr` on
+* `mcuboot_serial.overlay`: console on SCB1, `uart-mcumgr` on
   SCB2, and maps `mcuboot-button0` to SW2 (P8.3, `user_bt`) as the recovery
   entrance button.
 
