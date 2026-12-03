@@ -334,7 +334,9 @@ manifest:
       groups:
         - crypto
     - name: mcuboot
-      revision: 725d63c9d5bc1bb572d802e7a768daf504186daf
+      remote: infineon-github
+      repo-path: ifx-zephyr-mcuboot
+      revision: 2026-ww50-internal
       path: bootloader/mcuboot
       groups:
         - bootloader
@@ -414,7 +416,7 @@ manifest:
     - name: trusted-firmware-m
       remote: infineon-github
       repo-path: ifx-zephyr-trusted-firmware-m
-      revision: 0a733d7df67f04842a989588567fc24e113dcdaa # wip/2026-ww48
+      revision: wip/2026-ww48
       path: modules/tee/tf-m/trusted-firmware-m
       groups:
         - tee
